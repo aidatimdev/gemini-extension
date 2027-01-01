@@ -9,7 +9,7 @@ Rapor işleri yalnız okur; kayıt oluşturmaz. Aylık borçlandırma kayıt olu
 1. Tesis ve ay belli değilse sor. "Geçen ay" gibi ifadeleri tarihe çevirip kullanıcıya teyit ettir.
 2. Gelir, gider ve kapanış bakiyesi: `kasa_bilancosu`.
 3. Açık alacak: `alacak_listesi`.
-4. Ödenmemiş faturalar: `masraf_listesi` (ödenmemişler).
+4. Dönemde vadesi gelen ödenmemiş masraflar için `masraf_listesi` aracının ödenmemiş görünümünü kullan. Cari bazında güncel bakiye gerekiyorsa `odenecek_faturalar` çağır.
 5. İstenirse kasa ve banka bakiyeleri: `kasa_bakiyeleri`.
 6. Özeti yaz:
    - Dönem ve verinin ait olduğu an.
@@ -37,10 +37,18 @@ Kurallar:
 ## Aylık borçlandırma
 
 1. `baglanti_bilgisi` çıktısında `islem.toplu` kapalıysa ya da `borclandirma_hazirla` listende yoksa bu işin Aidatım panelinden yapılacağını söyle.
-2. `tahakkuk_listesi` ile o ay aynı kategoride borç yazılıp yazılmadığına bak. Yazılmışsa kullanıcıya söyle ve devam edip etmeyeceğini sor.
+2. `tahakkuk_listesi` ile aynı tesis, kategori ve tahakkuk tarihlerini `odeme_durumu: tumu` seçerek denetle. Ödenmiş eşleşmeleri de kullanıcıya göster.
 3. Kullanıcıya sor: kategori (`kategori_listesi`), tutar ve tutarın anlamı (mesken başına, eşit dağıtım, metrekareye göre), borç tarihi, son ödeme tarihi, açıklama. Gecikme zammı oranı verilmezse kategorinin ya da panelin varsayılanı kullanılır; önizleme hangisi olduğunu söyler.
 4. `borclandirma_hazirla` ile önizleme hazırla.
 5. Mesken sayısını, toplamı, oranı, borçlanmayan meskenleri ve uyarıları göster. "Olası tekrar" uyarısını atlama.
-6. Açık onaydan sonra onay aracını çağır.
+6. Açık onaydan sonra onay aracını çağır. Sonucu aynı dönem ve kategoriyle `tahakkuk_listesi` üzerinden doğrula.
 
 Borçlandırma SMS göndermez. Sakinin avansı varsa Aidatım yeni borca kendi kuralıyla mahsup eder.
+
+## Tekrarlı borçlandırma
+
+1. Her taksit dönemini ödenmiş tahakkuklar dahil denetle. Başlangıç ve vade, taksit sayısı, kategori ve mesken başına sabit tutarı netleştir.
+2. `tekrarli_borclandirma_hazirla` ile dönemleri, mesken sayısını ve genel toplamı önizle.
+3. Açık onaydan sonra yazılan dönemleri `tahakkuk_listesi` ile doğrula.
+
+Sayaç için [sayac-borclandirmasi.md](sayac-borclandirmasi.md), kapanış hareketleri için [gun-sonu-ve-kasa-denetimi.md](gun-sonu-ve-kasa-denetimi.md) akışını izle.

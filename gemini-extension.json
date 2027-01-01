@@ -1,7 +1,7 @@
 {
   "name": "aidatim-sirket",
-  "version": "1.0.0",
-  "description": "Site ve apartman yönetim şirketleri için Aidatım Şirket bağlantısı: sakin borcu, tahsilat, masraf, borçlandırma ve raporlar. Kayıt oluşturan işler önizleme ve onayla tamamlanır.",
+  "version": "1.5.0",
+  "description": "Site ve apartman yönetim şirketleri için Aidatım Şirket bağlantısı: sakin borcu, tahsilat, masraf ve toplu fatura, borçlandırma, mali denetim, raporlar ve ofis kartları. Kayıt oluşturan işler önizleme ve onayla tamamlanır.",
   "mcpServers": {
     "aidatim": {
       "type": "http",

@@ -1,46 +1,41 @@
 # Fatura işleme
 
-Kullanıcı bir tedarikçi faturasını (görsel, PDF ya da yazıyla) verip Aidatım'a işlenmesini istediğinde.
+Bir tedarikçi faturasını gider olarak kaydetmek, sakinlere dağıtmak veya yapılmış tedarikçi ödemesini işlemek için.
 
-## Önce anlamı netleştir
+Bir belgeden çok sayıda fatura geliyorsa önce [toplu fatura akışında](toplu-fatura-ve-belge-isleme.md) satırları ayır ve denetle, dağıtımı sonra bu dosyadaki adımlarla fatura başına yap.
 
-"Faturayı işle", "faturayı apartmana borçlandır" iki ayrı iş olabilir:
+## İstenen işlemleri belirle
 
-- **Gider kaydı (masraf):** Fatura tesisin gideri ve tedarikçiye borcu olarak kaydedilir.
-- **Dairelere dağıtım (borçlandırma):** Tutar, tesisin meskenlerine borç olarak yazılır.
+- “Gider yaz ve dairelere dağıt” iki aşamadır. Önce gideri doğrula, ardından aynı gideri kaynak gösteren tahakkuku hazırla. Yeni gider ve tahakkuk ayrı önizleme, açık onay ve sonuç kontrolü gerektirir.
+- Yalnız gider istendiyse giderde dur. Yalnız mevcut faturaya ödeme kaydı istendiyse [cari ödeme akışını](cari-ve-tedarikci-odemeleri.md) kullan. Borcun sakinlere yazılması tedarikçiye ödeme yetkisi vermez.
+- Bağlantıda gerekli okuma ve yazma izinlerini, `islem.acik` değerini ve dağıtım varsa `islem.toplu` değerini kontrol et. Birleşik işte önceden `borclandirma_hazirla` aracının sunulduğunu ve güncel girdi şemasında `kaynak_masraf` alanının olduğunu doğrula. Alan veya gereken izin yoksa bağlantılı dağıtımın bu oturumdan yapılamadığını, hangi adımın eksik olduğunu söyle. Yeni gideri tek başına kaydetmeye veya bağsız tahakkuka geçmek için kullanıcının bu ayrı işi seçmesini bekle. Araç daha sonra kullanılamaz hale gelirse doğrulanan gideri koru, tamamlanan ve bekleyen adımları bildir.
 
-Kullanıcı hangisini istediğini açıkça söylemediyse sor: yalnız gider kaydı mı, dairelere dağıtım mı, ikisi de mi. İkisi de isteniyorsa iki ayrı işlemdir; her biri ayrı önizlenir ve ayrı onaylanır.
+## Gideri bul veya kaydet
 
-## Gider kaydı
+1. Belgeden tedarikçiyi, KDV dahil brüt tutarı, fatura numarasını, fatura tarihini ve gider vadesini oku. Eksik veya çelişkili bilgiyi sor. Ham belgeyi araca gönderme. `tesis_listesi`, `cari_bul` ve `kategori_listesi` ile tam tesis ya da blok refini, tedarikçiyi ve gider kategorisini doğrula. Cari kartı eksikse yalnız kullanıcı isterse `cari_hazirla` ile ayrı önizleme ve onay al.
+2. `masraf_kayitlari` ile aynı tesis ve caride `odeme_durumu: tumu` kullan. `donem` zorunludur ve en çok 366 gündür. Eksen `tarih_turu` ile seçilir (`vade`, `islem`, `kayit`, varsayılan `vade`). Fatura tarihi ayrı bir eksen değildir. Belgedeki vadeyi kapsayan dönemle başla, işlem veya kayıt günü farklı olabilecek eski kayıtlar için aynı numarayı `islem` ve `kayit` eksenlerinde de ara. Tek dönem eski kaydı dışlayamıyorsa çakışmayan dönemlerle tekrarla. `fatura_no` ile bilinen kayıt veya vade dönemini ara. Mevcut kayıt refi verildiyse `masraf` alanını ve kaydın tarihini kapsayan dönemi kullan. Numara okunamıyorsa tutar, vade ve diğer belge bilgilerini karşılaştır. Filtre veya sayfalama sınırı yüzünden eski kaydı dışlayamıyorsan dur ve panelden teyit ya da mevcut kayıt refini iste. Birden fazla aday, maske yüzünden doğrulanamayan numara veya fark varsa yeni gider hazırlama. Tek kesin eşleşmenin refini tut. Yalnız tutar ve vade benzerliği kesin eşleşme değildir.
+3. Duruma göre aşağıdaki yolu kullan.
 
-1. Faturadan şunları oku: tedarikçi unvanı, tutar (KDV dahil toplam), fatura numarası, fatura tarihi, vade. Okuyamadığın alanı sor; tahmin etme. Belge sohbette kalır, Aidatım'a yüklenmez.
-2. Tesis belli değilse sor; `tesis_listesi` ile doğrula.
-3. `cari_bul` ile tedarikçiyi ara.
-   - Birden çok aday dönerse kullanıcıya seçtir.
-   - Kart yoksa kullanıcıya söyle. İsterse önce `cari_hazirla` ile kart açılır (bu da ayrı bir önizleme ve onaydır).
-4. `kategori_listesi` ile gider kategorisini bul. Faturadan kategori çıkarıyorsan önerini söyle ve onaylat.
-5. `masraf_hazirla` ile önizleme hazırla.
-6. Özeti ve uyarıları göster. **Olası tekrar** uyarısı varsa (aynı fatura numarası ya da aynı tutar ve vadeyle kayıt) özellikle belirt ve kullanıcıya devam edip etmeyeceğini sor.
-7. Açık onaydan sonra onay aracını çağır; sonucu ve masrafın panel bağlantısını paylaş.
+| Doğrulanan durum | İzlenecek yol |
+| --- | --- |
+| Yeni ve ödenmemiş fatura | `masraf_hazirla` ile gideri hazırla. |
+| Yeni ve tamamen ödenmiş fatura, giderle birlikte yapılmış ödeme de kaydedilecek | Ödeme tarihi, kasa ve yazma yetkisini doğrula. `odemeli_masraf_hazirla` ile gideri ve tam ödeme kaydını tek önizlemede göster. Ödeme etkisi için açık onay al. Önceki ödeme kaydı veya banka eşleşmesi şüphesi varsa sonucu çözmeden ilerleme. Giderle birlikte ödeme kaydı istenmediyse ödeme ekleme. |
+| Yeni fatura, bir bölümü ödenmiş | `masraf_hazirla` ile brüt gideri kaydet. Kullanıcı yapılmış kısmi ödemenin de işlenmesini istiyorsa gideri doğruladıktan sonra yalnız gerçekleşen ve kayıtlarda bulunmayan tutarı cari ödeme akışında ayrı önizle. Tam ödeme aracı kullanma. |
+| Tek mevcut kayıt, açık, kısmi veya kapalı | Aynı gider refini kullan. `tutar`, `odenen` ve `kalan` alanlarını ayrı göster. Gideri yeniden hazırlama. Kullanıcının ayrıca kaydetmek istediği mevcut, işlenmemiş ödeme varsa açık bakiyeyi ve banka kaydını doğrulayıp cari ödeme akışını izle. Tam kapanmış gider için ikinci ödeme oluşturma. |
+| Ödeme veya tekrar durumu belirsiz | `masraf_kayitlari` ve gerekiyorsa cari ödeme hareketlerinden teyit al. Açık, kısmi veya tam ödenmiş varsayımıyla ilerleme. |
 
-Masraf ödenmemiş olarak açılır. Tedarikçiye ödeme kaydı bu akışın parçası değildir.
+4. Kullanıcı ödemeyi mevcut banka hareketine bağlamak istiyorsa gideri doğruladıktan sonra hareket refini kabul eden [cari ödeme akışını](cari-ve-tedarikci-odemeleri.md) ayrı onayla kullan. Gider önizlemesinde fatura, tesis, cari, kategori, tarih, brüt tutar, varsa kasa etkisi ve bütün tekrar uyarılarını göster. Yeni bir olası tekrar uyarısı çıkarsa mevcut kayıtları çözmeden onay adımına geçme. Onay sonrası `islem_durumu` gerektiğinde aynı işlem numarasıyla izlenir. `masraf_kayitlari` ile tek kaydı, kapsamı, brüt tutarı ve ödeme durumunu doğrulamadan tahakkuk önizlemesine geçme.
+5. Birden çok ödenmemiş gider ayrı bir istekse `toplu_masraf_hazirla` ile satırları, tesisleri, cari ve kategorileri, toplamı ve tekrar uyarılarını göster. Toplu izni doğrula. Satır değişirse liste için yeni önizleme ve açık onay al. Fatura kaynaklı tahakkuku her doğrulanmış faturanın kendi refiyle ele al.
 
-## Dairelere dağıtım
+## Aynı gideri sakinlere dağıt
 
-1. `baglanti_bilgisi` çıktısında `islem.toplu` kapalıysa ya da `borclandirma_hazirla` listende yoksa dağıtımın Aidatım panelinden yapılacağını söyle.
-2. Kullanıcıya sor:
-   - **Tutarın anlamı:** toplam eşit mi bölünecek, metrekareye göre mi bölünecek, yoksa mesken başına sabit tutar mı?
-   - **Son ödeme tarihi** ve (farklıysa) borç tarihi.
-   - **Kategori** ve borcun sakinin ekstresinde görünecek **açıklaması**.
-   - Yalnız belirli daireler borçlanacaksa hangileri.
-3. `borclandirma_hazirla` ile önizleme hazırla. Meskene düşen tutarı Aidatım hesaplar; kendin bölme.
-4. Önizlemeden şunları göster: borçlanan mesken sayısı, toplam, gecikme zammı oranı ve kaynağı, borçlanmayan mesken sayısı, ilk satırlar, uyarılar.
-5. Açık onaydan sonra onay aracını çağır.
+1. `masraf_kayitlari` ile doğrulanmış, aynı hesaba ve tam olarak aynı tesis veya bloğa ait tek tedarikçi giderinin `masraf:…` refini al. Personel giderini kaynak seçme. Brüt `tutar` alanını kuruş hassasiyetiyle kullan. Ödenen tutar ve kalan bakiye dağıtım tabanı değildir.
+2. `kategori_listesi` ile ayrı borç kategorisini, gerektiğinde `mesken_listesi` ve `mesken_karti` ile hedefi doğrula. Araç listesinde `tesis_dagitim_kurallari` varsa `tesis`, `kategori` ve `borc_tarihi` ile çağır. Yanıt, o tarihte kapsamdaki, muaf, oturanı olmayan ve uygun mesken sayılarını, kişi seçiminin malik mi kiracı öncelikli mi olduğunu, gecikme ayarlarını ve m² dağıtımına uygunluğu verir. Sayıları önizlemenin beklentisi olarak kullan, kişi veya daire listesi bekleme. `m2_dagitimina_uygun: false` ise `m2_dagit` önerme. Gecikme alanları tesis ayarını ve formun başlangıç oranını gösterir, uygulanacak kesin oran değildir. Kesin tutar, dağıtım ve atlanan meskenler yalnız `borclandirma_hazirla` önizlemesinden gelir. Araç tesisin veya bloklarından birinin yetkisi eksikse bulunamadı, pasif seçimde geçersiz girdi döner. Bunları “uygun mesken yok” diye okuma. Tüm uygun meskenler mi belirli meskenler mi, malike mi kiracıya mı yazılacağı, borç tarihi, sakin vadesi, gecikme oranı ve görünür açıklama belli olsun. Fatura tarihi, gider vadesi ve sakin vadesini ayrı tut. Tarihteki sakin ve kategori kuralı borç sahibini belirler. Demirbaş kategorisi malike yönelir. Seçili yöntemin kullanıcının istediği borç sahibini sağlayamadığı durumda onay isteme.
+3. `tahakkuk_listesi` ile aynı tesis, borç kategorisi ve ilgili dönemlerde `tarih_turu: tahakkuk` ve `odeme_durumu: tumu` kullan. Mesken, açıklama, tarih, vade ve tutarı karşılaştır. Tarihi veya kategorisi farklı olabilecek eski panel dağıtımı için ilgili dönemleri ve makul diğer kategorileri de denetle. Kaynak koruması önceki bağlı MCP tahakkuklarını kapsar. Panelde elle yapılmış eski dağıtımın otomatik bulunacağı varsayımıyla ilerleme. Muhtemel eski kayıt, kısmi dağıtım veya eksik sayfa varsa önce kullanıcıyla ve yetkili kayıtlarla çöz.
+4. `borclandirma_hazirla` aracına `kaynak_masraf` ve brüt toplamı `tutar` olarak ver. Eşit toplam için `esit_dagit`, metrekareye göre toplam için `m2_dagit` seç. Mesken başına veya m² birim fiyatı yöntemleri bu akışa uygun değildir. Sonuca göre borçlanan ve atlanan meskenleri, varsa muafiyet ve indirim etkisini, gecikmeyi, emanet mahsup bilgisini, kaynak gideri ve Core'un dağıttığı brüt toplamı göster. Satır örneği kesildiyse tüm meskenleri tek tek gördüğünü söyleme. Mahsup sonrası kalan borçla brüt tahakkuku eşleştirme.
+5. Core'un dağıttığı tutar ile kaynağın brüt tutarı kuruşuna kadar aynı olmalı. Yuvarlama, muafiyet veya indirim yüzünden fark varsa dönen farkı ya da görülen iki tutarı göster ve onay isteme. Tutarı veya meskenleri sessizce değiştirme. Kaynak değiştiyse yeniden oku ve yeni önizleme gerekip gerekmediğini denetle. Kaynak daha önce dağıtılmışsa tekrar hazırlama engelini bildir. Tarih, kategori veya yöntem değiştirerek yeniden deneme.
+6. Tahakkuk önizlemesine ayrı açık onay al ve sunucunun belirlediği yolu kullan. Sonucu `tahakkuk_listesi` ile ödenmişler dahil doğrula. Görülebilen tesis, tarih, kategori, mesken sayısı ve kayıtlı tutarı kontrol et. Kaynak bağının doğrulamasını işlem sonucunda veya sunucunun gösterdiği kaynak bilgisinde ara. Bağ bilinmiyorsa yalnız tahakkukun görüldüğünü söyle. Sonuç belirsizken aynı `islem_durumu` ve okuma kayıtlarından ilerle. Gideri yeniden açma. Devam ederken hesap, tesis, kaynak ve önceki aşamaların durumunu tekrar doğrula.
 
-Borçlandırma SMS göndermez. Taksitli (tekrarlı) ve sayaç okumasına dayalı borçlandırma panelden yapılır.
+## Sentetik örnek
 
-## Sık hatalar
-
-- KDV hariç tutarı toplam sanmak: faturadaki genel toplamı kullan, emin değilsen sor.
-- Fatura tarihi ile vadeyi karıştırmak: ikisi ayrı alandır.
-- Önizlemeyi göstermeden onay aracını çağırmak: kayıt oluşturan hiçbir iş kullanıcının açık onayı olmadan tamamlanmaz.
+“Örnek Apartman’ın 12.000 TL’lik ödenmemiş ortak alan bakım faturasını gider yaz, 12 uygun daireye eşit dağıt.” Fatura numarası, fatura tarihi, gider vadesi, borç tarihi ve sakin vadesi ayrı girdilerdir. İlk onayda yalnız 12.000 TL tesis gideri oluşur. Doğrulanan masraf refi ikinci önizlemeye gider. Araç varsa `tesis_dagitim_kurallari` önce `uygun_sayisi: 12` ve `muaf_sayisi: 0` göstermelidir. Bütün daireler uygun ve indirim ile muafiyet etkisi sıfırsa beklenen brüt dağıtım 12 × 1.000 TL’dir. Bu değeri önizlemeden doğrula. m² dağıtımı seçilirse Core’un paylarını kullan. Fark çıkarsa dağıtım durur, onaylanmış gider kaydı korunur. Her iki durumda da ödeme kaydı istendiği ve gerçekleştiği doğrulanırsa ayrı ele alınır.
